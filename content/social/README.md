@@ -10,7 +10,9 @@ Notes before the first section are ignored.
 ## telegram
 Russian text for the Telegram channel, posted exactly as written. Links are written
 inline as [words](https://...). It must link the post itself (https://kirillorlov.pro/blog/<slug>),
-or it is not sent; the preview card under the message is always the post.
+or it is not sent. The post's images go along as a photo or an album (up to 10), with
+the text as the caption; a post without images, or a text over 1024 characters, goes
+out as a plain message with the post as the preview card.
 
 ## linkedin
 English text for LinkedIn, posted exactly as written. LinkedIn has no clickable words:
