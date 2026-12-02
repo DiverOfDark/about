@@ -6,6 +6,12 @@ on:
   push:
     branches: [master]
     paths: ["content/blog/**", "content/social/**"]
+  # After each master build: a post dated in the future goes live with the scheduled
+  # build on its date (dockerimage.yml), and is announced right after it.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
   schedule:
     - cron: "17 */6 * * *" # retries anything a previous run could not post
   workflow_dispatch:

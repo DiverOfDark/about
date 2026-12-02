@@ -2,7 +2,8 @@
 """Announce published blog posts on Telegram and LinkedIn, once each.
 
 A post is announced when all of these hold:
-  - content/blog/<slug>.md exists and its status is not "draft";
+  - content/blog/<slug>.md exists, its status is not "draft" and its date is today or
+    earlier (Berlin time; the site shows it from that day on);
   - content/social/<slug>.md exists, with a "## telegram" and/or "## linkedin" section
     (both texts link the post themselves: telegram as [words](url), linkedin as a plain URL);
   - content/social/<slug>.posted.json has no entry for that channel yet;
@@ -42,6 +43,15 @@ ROOT = Path(__file__).resolve().parents[1]
 BLOG = ROOT / "content" / "blog"
 SOCIAL = ROOT / "content" / "social"
 SITE = "https://kirillorlov.pro"
+
+
+def today_in_berlin() -> str:
+    """The same "today" as lib/blog.ts: a post dated later is not on the site yet."""
+    try:
+        from zoneinfo import ZoneInfo
+        return dt.datetime.now(ZoneInfo("Europe/Berlin")).date().isoformat()
+    except Exception:  # no tz database: UTC is at most a couple of hours off
+        return dt.datetime.now(dt.timezone.utc).date().isoformat()
 
 
 def default_linkedin_version(today: dt.date | None = None) -> str:
@@ -324,6 +334,9 @@ def main() -> int:
             continue
         meta = front_matter(post)
         if meta.get("status") == "draft":
+            continue
+        if meta.get("date", "") > today_in_berlin():
+            log(f"{slug}: dated {meta['date']}, waits for that day")
             continue
         state_file = SOCIAL / f"{slug}.posted.json"
         state = json.loads(state_file.read_text()) if state_file.exists() else {}

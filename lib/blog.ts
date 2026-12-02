@@ -28,8 +28,19 @@ function parseFrontMatter(raw: string): { meta: Record<string, string>; body: st
   return { meta, body: raw.slice(match[0].length) };
 }
 
-// Drafts render in `next dev` only, so a post can be previewed before it is published.
-const showDrafts = process.env.NODE_ENV !== "production";
+// Drafts and future-dated posts render in `next dev` only, so a post can be previewed
+// before it is published.
+const showUnpublished = process.env.NODE_ENV !== "production";
+
+// A post goes live on its date, Berlin time. The site is static, so a scheduled CI build
+// on that morning (.github/workflows/dockerimage.yml) is what makes it appear.
+export function todayInBerlin(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
+}
+
+function isPublished(meta: Record<string, string>): boolean {
+  return meta.status !== "draft" && (meta.date ?? "") <= todayInBerlin();
+}
 
 export function getPosts(): Post[] {
   if (!fs.existsSync(POSTS_DIR)) return [];
@@ -40,7 +51,7 @@ export function getPosts(): Post[] {
       const { meta, body } = parseFrontMatter(fs.readFileSync(path.join(POSTS_DIR, file), "utf8"));
       return { file, meta, body };
     })
-    .filter(({ meta }) => showDrafts || meta.status !== "draft")
+    .filter(({ meta }) => showUnpublished || isPublished(meta))
     .map(({ file, meta, body }) => ({
       // The file name, date included, is the URL: /blog/2026-11-13-some-title
       slug: file.replace(/\.md$/, ""),
