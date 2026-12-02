@@ -1,7 +1,7 @@
 Announcements for "Task Center: Windows' Task Manager for my Linux desktop, built on a Sunday morning".
 
 ## telegram
-[Новый пост в блоге](https://kirillorlov.pro/blog/2026-11-29-task-center) (на английском) 🖥️
+[Новый пост в блоге](https://kirillorlov.pro/blog/2026-12-04-task-center) (на английском) 🖥️
 
 Захотелось мне на линуксе таск-менеджер как в винде: графики на всё, здоровье дисков из SMART, температуры всего подряд, какая планка памяти в каком слоте. Mission Center вроде хороший, но подвисал и показывал все виртуальные сети докера. Попросил Craft Anything, и через 40 минут первая версия уже работала. К обеду был репо, восемь релизов, автоапдейт и сайт с доками.
 
@@ -22,7 +22,7 @@ A task manager for exactly one desktop was never worth writing. With AI it is on
 
 The best part: the first thing the drive health card told me was that my NVMe is 94% full again, a week after I freed about 200 GB on it.
 
-More details on my website: https://kirillorlov.pro/blog/2026-11-29-task-center
+More details on my website: https://kirillorlov.pro/blog/2026-12-04-task-center
 Code: https://github.com/DiverOfDark/task-center
 
 What do you use to see what your machine is doing? htop, the desktop's own monitor, or something you built yourself?
