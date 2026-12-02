@@ -6,14 +6,11 @@ on:
   push:
     branches: [master]
     paths: ["content/blog/**", "content/social/**"]
-  # After each master build: a post dated in the future goes live with the scheduled
-  # build on its date (dockerimage.yml), and is announced right after it.
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [master]
   schedule:
     - cron: "17 */6 * * *" # retries anything a previous run could not post
+    # Release time for posts dated in the future: 09:00 Berlin is 08:00 UTC in winter
+    # and 07:00 UTC in summer; the run that is too early finds nothing to release.
+    - cron: "2 7,8 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -32,6 +29,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: master
+
+      # The site is built by GitImage from each new master commit. A post released today
+      # (its date, from 09:00 Berlin) needs a new commit to appear: push an empty one.
+      - name: Release posts dated today
+        run: |
+          due=$(python3 scripts/publish-social.py --release)
+          if [ -z "$due" ]; then echo "nothing to release"; exit 0; fi
+          echo "releasing: $due"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Publish $(echo $due | tr ' ' ',')" -m "Empty commit: GitImage rebuilds the site, and the post dated today appears."
+          git push origin HEAD:master
 
       - name: Post to Telegram and LinkedIn
         env:

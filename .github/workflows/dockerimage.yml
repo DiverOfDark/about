@@ -7,33 +7,9 @@ on:
   pull_request:
     branches: [ "master" ]
   workflow_dispatch:
-  schedule:
-    # Posts dated in the future are left out of the build (lib/blog.ts). On a post's
-    # date this rebuilds and deploys the site, so it appears; 08:00 UTC is 09:00 in
-    # Berlin in winter, 10:00 in summer. Days without a new post skip the build.
-    - cron: "0 8 * * *"
 
 jobs:
-  due:
-    runs-on: ubuntu-latest
-    outputs:
-      build: ${{ steps.check.outputs.build }}
-    steps:
-      - uses: actions/checkout@v4
-        if: github.event_name == 'schedule'
-      - id: check
-        run: |
-          if [ "${{ github.event_name }}" != "schedule" ]; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          today=$(TZ=Europe/Berlin date +%F)
-          due=$(for f in content/blog/*.md; do
-            awk -v d="$today" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} /^date:/&&$2==d{dated=1} /^status:[ ]*"?draft/{draft=1} END{if(dated&&!draft)print FILENAME}' "$f"
-          done)
-          echo "posts dated $today: ${due:-none}"
-          echo "build=$([ -n "$due" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-
   website:
-    needs: due
-    if: needs.due.outputs.build == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write

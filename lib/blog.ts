@@ -32,14 +32,24 @@ function parseFrontMatter(raw: string): { meta: Record<string, string>; body: st
 // before it is published.
 const showUnpublished = process.env.NODE_ENV !== "production";
 
-// A post goes live on its date, Berlin time. The site is static, so a scheduled CI build
-// on that morning (.github/workflows/dockerimage.yml) is what makes it appear.
-export function todayInBerlin(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
+// A post goes live at 09:00 Berlin time on its date. The site is static and GitImage
+// rebuilds it only on a new commit, so on that morning the "Announce posts" workflow
+// (.github/workflows/social.yml) pushes an empty commit to make it appear.
+export const RELEASE_HOUR = 9;
+
+function berlinNow(): { date: string; hour: number } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date());
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
 }
 
 function isPublished(meta: Record<string, string>): boolean {
-  return meta.status !== "draft" && (meta.date ?? "") <= todayInBerlin();
+  if (meta.status === "draft") return false;
+  const now = berlinNow();
+  const date = meta.date ?? "";
+  return date < now.date || (date === now.date && now.hour >= RELEASE_HOUR);
 }
 
 export function getPosts(): Post[] {

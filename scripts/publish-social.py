@@ -2,8 +2,8 @@
 """Announce published blog posts on Telegram and LinkedIn, once each.
 
 A post is announced when all of these hold:
-  - content/blog/<slug>.md exists, its status is not "draft" and its date is today or
-    earlier (Berlin time; the site shows it from that day on);
+  - content/blog/<slug>.md exists, its status is not "draft" and it is released: dated
+    before today, or today from 09:00 Berlin time (lib/blog.ts uses the same rule);
   - content/social/<slug>.md exists, with a "## telegram" and/or "## linkedin" section
     (both texts link the post themselves: telegram as [words](url), linkedin as a plain URL);
   - content/social/<slug>.posted.json has no entry for that channel yet;
@@ -25,6 +25,8 @@ Environment (a channel without its credentials is skipped with a warning):
   DEPLOY_TIMEOUT     seconds to wait for post URLs, shared by all posts in a run (default 2400)
 
 Usage: publish-social.py [--dry-run] [--no-wait]
+       publish-social.py --release   print the posts released today that the site does
+                                     not serve yet (they need a new commit to be built)
 """
 import argparse
 import datetime as dt
@@ -45,13 +47,41 @@ SOCIAL = ROOT / "content" / "social"
 SITE = "https://kirillorlov.pro"
 
 
-def today_in_berlin() -> str:
-    """The same "today" as lib/blog.ts: a post dated later is not on the site yet."""
+RELEASE_HOUR = 9  # same as lib/blog.ts
+
+
+def berlin_now() -> dt.datetime:
     try:
         from zoneinfo import ZoneInfo
-        return dt.datetime.now(ZoneInfo("Europe/Berlin")).date().isoformat()
-    except Exception:  # no tz database: UTC is at most a couple of hours off
-        return dt.datetime.now(dt.timezone.utc).date().isoformat()
+        return dt.datetime.now(ZoneInfo("Europe/Berlin"))
+    except Exception:  # no tz database: UTC is at most two hours off
+        return dt.datetime.now(dt.timezone.utc)
+
+
+def is_released(meta: dict, now: dt.datetime | None = None) -> bool:
+    """Not a draft, and dated before today, or today from 09:00 Berlin time."""
+    now = now or berlin_now()
+    date, today = meta.get("date", ""), now.date().isoformat()
+    return meta.get("status") != "draft" and (date < today or (date == today and now.hour >= RELEASE_HOUR))
+
+
+def is_live(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=15) as r:
+            return r.status == 200
+    except (urllib.error.URLError, TimeoutError):
+        return False
+
+
+def due_for_release(now: dt.datetime | None = None) -> list[str]:
+    """Posts dated today and released, that kirillorlov.pro does not serve yet."""
+    now = now or berlin_now()
+    slugs = []
+    for post in sorted(BLOG.glob("*.md")):
+        meta = front_matter(post)
+        if meta.get("date") == now.date().isoformat() and is_released(meta, now) and not is_live(f"{SITE}/blog/{post.stem}"):
+            slugs.append(post.stem)
+    return slugs
 
 
 def default_linkedin_version(today: dt.date | None = None) -> str:
@@ -316,7 +346,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="print what would be sent, send nothing")
     ap.add_argument("--no-wait", action="store_true", help="do not wait for the post URL")
+    ap.add_argument("--release", action="store_true", help="list posts released today but not live yet")
     a = ap.parse_args()
+    if a.release:
+        for slug in due_for_release():
+            print(slug)
+        return 0
     timeout = int(os.environ.get("DEPLOY_TIMEOUT") or 2400)
     # One wait budget for the whole run, so a post that never goes live cannot use up
     # the job's time before later posts are checked; after it, each URL is tried once.
@@ -335,8 +370,8 @@ def main() -> int:
         meta = front_matter(post)
         if meta.get("status") == "draft":
             continue
-        if meta.get("date", "") > today_in_berlin():
-            log(f"{slug}: dated {meta['date']}, waits for that day")
+        if not is_released(meta):
+            log(f"{slug}: dated {meta.get('date')}, waits for {RELEASE_HOUR}:00 Berlin time that day")
             continue
         state_file = SOCIAL / f"{slug}.posted.json"
         state = json.loads(state_file.read_text()) if state_file.exists() else {}
