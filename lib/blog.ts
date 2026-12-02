@@ -28,8 +28,14 @@ function parseFrontMatter(raw: string): { meta: Record<string, string>; body: st
   return { meta, body: raw.slice(match[0].length) };
 }
 
-// Drafts render in `next dev` only, so a post can be previewed before it is published.
-const showDrafts = process.env.NODE_ENV !== "production";
+// Drafts and scheduled posts render in `next dev` only, so a post can be previewed
+// before it is published. A scheduled post is published by the "Announce posts" workflow
+// on its date: it removes the status line in a commit, and GitImage builds that commit.
+const showUnpublished = process.env.NODE_ENV !== "production";
+
+function isPublished(meta: Record<string, string>): boolean {
+  return meta.status !== "draft" && meta.status !== "scheduled";
+}
 
 export function getPosts(): Post[] {
   if (!fs.existsSync(POSTS_DIR)) return [];
@@ -40,7 +46,7 @@ export function getPosts(): Post[] {
       const { meta, body } = parseFrontMatter(fs.readFileSync(path.join(POSTS_DIR, file), "utf8"));
       return { file, meta, body };
     })
-    .filter(({ meta }) => showDrafts || meta.status !== "draft")
+    .filter(({ meta }) => showUnpublished || isPublished(meta))
     .map(({ file, meta, body }) => ({
       // The file name, date included, is the URL: /blog/2026-11-13-some-title
       slug: file.replace(/\.md$/, ""),
