@@ -1,24 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const geist = Geist({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// Self-hosted copies of the Google Fonts files the site used before (latin, variable
+// weight; OFL licenses next to them), so builds never download fonts from Google.
+const geist = localFont({
+  src: "./fonts/geist-latin.woff2",
+  weight: "400 700",
   variable: "--font-geist",
   display: "swap",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "300 700",
   variable: "--font-inter",
   display: "swap",
 });
 
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const jetbrains = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  weight: "400 600",
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
