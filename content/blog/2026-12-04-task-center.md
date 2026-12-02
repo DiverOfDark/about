@@ -1,6 +1,7 @@
 ---
 title: "Task Center: Windows' Task Manager for my Linux desktop, built on a Sunday morning"
 date: 2026-12-04
+status: scheduled
 summary: "I wanted Windows' Task Manager on Linux, with drive health and the temperature of everything. The first version ran 40 minutes after I asked for it."
 ---
 

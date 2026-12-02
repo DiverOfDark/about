@@ -2,8 +2,7 @@
 """Announce published blog posts on Telegram and LinkedIn, once each.
 
 A post is announced when all of these hold:
-  - content/blog/<slug>.md exists, its status is not "draft" and it is released: dated
-    before today, or today from 09:00 Berlin time (lib/blog.ts uses the same rule);
+  - content/blog/<slug>.md exists and its status is not "draft" or "scheduled";
   - content/social/<slug>.md exists, with a "## telegram" and/or "## linkedin" section
     (both texts link the post themselves: telegram as [words](url), linkedin as a plain URL);
   - content/social/<slug>.posted.json has no entry for that channel yet;
@@ -25,8 +24,10 @@ Environment (a channel without its credentials is skipped with a warning):
   DEPLOY_TIMEOUT     seconds to wait for post URLs, shared by all posts in a run (default 2400)
 
 Usage: publish-social.py [--dry-run] [--no-wait]
-       publish-social.py --release   print the posts released today that the site does
-                                     not serve yet (they need a new commit to be built)
+       publish-social.py --release   publish the scheduled posts that are due: dated before
+                                     today, or today from 09:00 Berlin time. Removes their
+                                     "status: scheduled" line and prints their slugs; the
+                                     workflow commits that, and GitImage builds the commit.
 """
 import argparse
 import datetime as dt
@@ -47,7 +48,8 @@ SOCIAL = ROOT / "content" / "social"
 SITE = "https://kirillorlov.pro"
 
 
-RELEASE_HOUR = 9  # same as lib/blog.ts
+RELEASE_HOUR = 9  # Berlin time, on the post's date
+UNPUBLISHED = ("draft", "scheduled")
 
 
 def berlin_now() -> dt.datetime:
@@ -58,30 +60,24 @@ def berlin_now() -> dt.datetime:
         return dt.datetime.now(dt.timezone.utc)
 
 
-def is_released(meta: dict, now: dt.datetime | None = None) -> bool:
-    """Not a draft, and dated before today, or today from 09:00 Berlin time."""
+def is_due(meta: dict, now: dt.datetime | None = None) -> bool:
+    """A scheduled post whose time has come: dated before today, or today from 09:00 Berlin."""
     now = now or berlin_now()
     date, today = meta.get("date", ""), now.date().isoformat()
-    return meta.get("status") != "draft" and (date < today or (date == today and now.hour >= RELEASE_HOUR))
+    return meta.get("status") == "scheduled" and (date < today or (date == today and now.hour >= RELEASE_HOUR))
 
 
-def is_live(url: str) -> bool:
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=15) as r:
-            return r.status == 200
-    except (urllib.error.URLError, TimeoutError):
-        return False
-
-
-def due_for_release(now: dt.datetime | None = None) -> list[str]:
-    """Posts dated today and released, that kirillorlov.pro does not serve yet."""
-    now = now or berlin_now()
-    slugs = []
+def release_due(now: dt.datetime | None = None) -> list[str]:
+    """Publish the due scheduled posts: drop their status line, like every published post."""
+    released = []
     for post in sorted(BLOG.glob("*.md")):
-        meta = front_matter(post)
-        if meta.get("date") == now.date().isoformat() and is_released(meta, now) and not is_live(f"{SITE}/blog/{post.stem}"):
-            slugs.append(post.stem)
-    return slugs
+        if is_due(front_matter(post), now):
+            text = post.read_text()
+            new = re.sub(r"\A(---\n(?:.*\n)*?)status:[ \t]*[\"']?scheduled[\"']?[ \t]*\n", r"\1", text, count=1)
+            if new != text:
+                post.write_text(new)
+                released.append(post.stem)
+    return released
 
 
 def default_linkedin_version(today: dt.date | None = None) -> str:
@@ -346,10 +342,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="print what would be sent, send nothing")
     ap.add_argument("--no-wait", action="store_true", help="do not wait for the post URL")
-    ap.add_argument("--release", action="store_true", help="list posts released today but not live yet")
+    ap.add_argument("--release", action="store_true", help="publish the scheduled posts that are due")
     a = ap.parse_args()
     if a.release:
-        for slug in due_for_release():
+        for slug in release_due():
             print(slug)
         return 0
     timeout = int(os.environ.get("DEPLOY_TIMEOUT") or 2400)
@@ -370,8 +366,8 @@ def main() -> int:
         meta = front_matter(post)
         if meta.get("status") == "draft":
             continue
-        if not is_released(meta):
-            log(f"{slug}: dated {meta.get('date')}, waits for {RELEASE_HOUR}:00 Berlin time that day")
+        if meta.get("status") == "scheduled":
+            log(f"{slug}: scheduled for {meta.get('date')}, {RELEASE_HOUR}:00 Berlin time")
             continue
         state_file = SOCIAL / f"{slug}.posted.json"
         state = json.loads(state_file.read_text()) if state_file.exists() else {}

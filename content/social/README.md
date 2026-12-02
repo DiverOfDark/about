@@ -1,14 +1,15 @@
 # Social texts
 
 One file per post, named like the post: `content/social/<slug>.md`. It is reviewed in the
-same PR as the post. Once the post is released (`status` is not `draft`, and it is dated
-before today, or today from 09:00 Berlin time) and live on kirillorlov.pro,
-`.github/workflows/social.yml` posts each section exactly as written.
+same PR as the post. Once the post is published (`status` is not `draft` or `scheduled`)
+and live on kirillorlov.pro, `.github/workflows/social.yml` posts each section exactly as
+written.
 
-To schedule a post, date it (file name and `date:`) for the day it should go out, and merge
-it any time before. The site leaves it out until 09:00 Berlin time that day. Then the
-workflow pushes an empty "Publish <slug>" commit, GitImage builds the site with the post,
-and the announcements go out once it is live. The file format:
+To schedule a post, give it `status: scheduled` and date it (file name and `date:`) for the
+day it should go out, then merge it any time before. The site leaves it out until then. On
+that day from 09:00 Berlin time, the workflow removes the status line in a "Publish <slug>"
+commit, GitImage builds the site from it, and the announcements go out once the post is
+live. The file format:
 
 ```
 Notes before the first section are ignored.

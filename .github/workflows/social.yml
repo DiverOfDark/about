@@ -8,8 +8,8 @@ on:
     paths: ["content/blog/**", "content/social/**"]
   schedule:
     - cron: "17 */6 * * *" # retries anything a previous run could not post
-    # Release time for posts dated in the future: 09:00 Berlin is 08:00 UTC in winter
-    # and 07:00 UTC in summer; the run that is too early finds nothing to release.
+    # Publishes scheduled posts: 09:00 Berlin is 08:00 UTC in winter and 07:00 UTC in
+    # summer; the run that is too early finds nothing due.
     - cron: "2 7,8 * * *"
   workflow_dispatch:
 
@@ -30,16 +30,18 @@ jobs:
         with:
           ref: master
 
-      # The site is built by GitImage from each new master commit. A post released today
-      # (its date, from 09:00 Berlin) needs a new commit to appear: push an empty one.
-      - name: Release posts dated today
+      # A post with "status: scheduled" is published on its date from 09:00 Berlin: this
+      # removes the status line and commits it. GitImage builds the site from that commit,
+      # and the next step announces the post once it is live.
+      - name: Publish scheduled posts that are due
         run: |
-          due=$(python3 scripts/publish-social.py --release)
-          if [ -z "$due" ]; then echo "nothing to release"; exit 0; fi
-          echo "releasing: $due"
+          released=$(python3 scripts/publish-social.py --release)
+          if [ -z "$released" ]; then echo "nothing scheduled for now"; exit 0; fi
+          echo "publishing: $released"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --allow-empty -m "Publish $(echo $due | tr ' ' ',')" -m "Empty commit: GitImage rebuilds the site, and the post dated today appears."
+          git add content/blog
+          git commit -m "Publish $(echo $released | tr ' ' ',')" -m "Scheduled post, due today: status scheduled removed."
           git push origin HEAD:master
 
       - name: Post to Telegram and LinkedIn
