@@ -17,7 +17,9 @@ out as a plain message with the post as the preview card.
 ## linkedin
 English text for LinkedIn, posted exactly as written. LinkedIn has no clickable words:
 write plain URLs. It must link the post itself too, e.g. "More details on my website:
-<url>", or it is not sent; the post also shows as the card under the text.
+<url>", or it is not sent. The post's images are uploaded and shown with the text (one
+image, or a gallery of up to 20) with their alt text; a post without images goes out
+with the post as the link card under the text.
 ```
 
 Each text is read in the channel, away from the post: refer to the site as "my site" or
