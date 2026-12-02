@@ -9,7 +9,10 @@ A post is announced when all of these hold:
   - https://kirillorlov.pro/blog/<slug> answers 200 (the deploy is done).
 
 The texts are posted exactly as written in the social file, which is reviewed in
-the same PR as the post. After each successful post the channel is recorded in
+the same PR as the post. On Telegram, the post's images go along: one image is sent
+as a photo and several as an album (up to 10), with the text as the caption. A text
+longer than a caption may be (1024 characters) goes out as a plain message instead,
+with the post as the preview card. After each successful post the channel is recorded in
 <slug>.posted.json right away, so a rerun never posts twice.
 
 Environment (a channel without its credentials is skipped with a warning):
@@ -138,15 +141,58 @@ def telegram_text(text: str, url: str) -> str:
     return MD_LINK.sub(lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>', html.escape(text, quote=False))
 
 
-def post_telegram(text: str, url: str) -> str:
-    token, chat = os.environ["TELEGRAM_BOT_TOKEN"], os.environ["TELEGRAM_CHAT_ID"]
-    _, _, res = request("POST", f"https://api.telegram.org/bot{token}/sendMessage", {
+MD_IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)")
+CAPTION_LIMIT = 1024  # Telegram counts the caption after parsing, in UTF-16 units
+ALBUM_LIMIT = 10
+
+
+def post_images(post: Path) -> list[str]:
+    """Absolute URLs of the images in the post body, in order, without repeats."""
+    urls = []
+    for src in MD_IMAGE.findall(post.read_text()):
+        src = src if src.startswith(("http://", "https://")) else SITE + "/" + src.lstrip("/")
+        if src not in urls:
+            urls.append(src)
+    return urls
+
+
+def caption_length(html_text: str) -> int:
+    visible = html.unescape(re.sub(r"<[^>]+>", "", html_text))
+    return len(visible.encode("utf-16-le")) // 2
+
+
+def telegram_request(text: str, url: str, images: list[str]) -> tuple[str, dict]:
+    """The Bot API method and body: photo, album, or a plain message with the post as preview."""
+    chat = os.environ.get("TELEGRAM_CHAT_ID", "")
+    body = telegram_text(text, url)
+    images = images[:ALBUM_LIMIT]
+    if images and caption_length(body) <= CAPTION_LIMIT:
+        if len(images) == 1:
+            return "sendPhoto", {"chat_id": chat, "photo": images[0], "caption": body, "parse_mode": "HTML"}
+        media = [{"type": "photo", "media": src} for src in images]
+        media[0].update(caption=body, parse_mode="HTML")
+        return "sendMediaGroup", {"chat_id": chat, "media": media}
+    return "sendMessage", {
         "chat_id": chat,
-        "text": telegram_text(text, url),
+        "text": body,
         "parse_mode": "HTML",
         "link_preview_options": {"url": url, "prefer_large_media": True},
-    })
-    msg = res["result"]
+    }
+
+
+def post_telegram(text: str, url: str, images: list[str]) -> str:
+    token = os.environ["TELEGRAM_BOT_TOKEN"]
+    method, body = telegram_request(text, url, images)
+    try:
+        _, _, res = request("POST", f"https://api.telegram.org/bot{token}/{method}", body)
+    except RuntimeError as e:
+        if method == "sendMessage":
+            raise
+        # Telegram fetches the images itself and refuses some (size, format); the text matters more.
+        warn(f"telegram {method} failed, sending the text without images: {e.args[0].split(token)[-1][:300]}")
+        method, body = telegram_request(text, url, [])
+        _, _, res = request("POST", f"https://api.telegram.org/bot{token}/{method}", body)
+    msg = res["result"][0] if isinstance(res["result"], list) else res["result"]
     username = (msg.get("chat") or {}).get("username")
     return f"https://t.me/{username}/{msg['message_id']}" if username else f"message {msg['message_id']}"
 
@@ -232,11 +278,18 @@ def main() -> int:
             continue
 
         url = f"{SITE}/blog/{slug}"
+        images = post_images(post)
         log(f"{slug}: to post on {', '.join(todo)}")
         if a.dry_run:
             for channel, text in todo.items():
                 try:
-                    shown = telegram_text(text, url) if channel == "telegram" else linkedin_text(text, url)
+                    if channel == "telegram":
+                        method, body = telegram_request(text, url, images)
+                        pics = [m["media"] for m in body["media"]] if "media" in body else [body["photo"]] if "photo" in body else []
+                        caption = body["media"][0]["caption"] if "media" in body else body.get("caption") or body["text"]
+                        shown = f"[{method}] {' '.join(pics)}\n{caption}"
+                    else:
+                        shown = linkedin_text(text, url)
                 except ValueError as e:
                     warn(f"{slug}: {e}")
                     failed = True
@@ -254,7 +307,7 @@ def main() -> int:
                 continue
             try:
                 if channel == "telegram":
-                    link = post_telegram(text, url)
+                    link = post_telegram(text, url, images)
                 else:
                     link = post_linkedin(text, url, meta.get("title", slug), meta.get("summary", ""))
             except Exception as e:  # one channel failing must not block the other
