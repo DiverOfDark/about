@@ -18,7 +18,7 @@ I wrote the request at 9:38. At 10:19 I was already running the first version, a
 
 First Craft Anything read the Mission Center Flatpak on my machine and asked: fork it, or write a new one from scratch? From scratch. My list was CPU, memory, processes, GPU, SMART data and free disk space, and the target was Windows' Task Manager.
 
-The fun part: Craft Anything is mostly used to clone websites, and I gave it missioncenter.io as the target. So after every change its checker looked for a built website and complained: "No built site found". 19 times in one hour. Each time the builder patiently explained that this is a desktop app. In the end I just said that I don't need the website yet, I want to run the app.
+The fun part: at the start I could not figure out how to point it at a Flatpak app, so I just gave it the URL missioncenter.io as the target. Craft Anything took that literally. After every change its checker looked for a built website and complained: "No built site found". 19 times in one hour. Each time the builder patiently explained that this is a desktop app. In the end I just said that I don't need the website yet, I want to run the app.
 
 Then I clicked around and asked for things:
 
