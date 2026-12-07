@@ -1,7 +1,6 @@
 ---
 title: "AppBahn: my vacation experiment with AI"
 date: 2026-12-07
-status: scheduled
 summary: "Can one person with AI build a complex system at the quality I would accept at work? I have three weeks of vacation to find out, and I am doing it in public."
 sources: repos DiverOfDark/appbahn-dev and AppBahn (checked 2026-12-05); appbahn-dev docs/process/ai-development.md, docs/milestones.md, AGENTS.md; Coolify issue #2390; Kubero README
 verify-before-publishing:
