@@ -32,6 +32,21 @@ with the post as the link card under the text.
 Each text is read in the channel, away from the post: refer to the site as "my site" or
 "my personal website", never "this blog" or "this post".
 
+## Standalone posts
+
+A channel post with no blog post behind it (a thought, a link roundup) is a social file
+whose slug has no `content/blog/<slug>.md`, starting with:
+
+```
+---
+standalone: true
+---
+```
+
+Its texts need no link to a post, and it goes out as text only, without a preview card.
+It is posted on merge; add `status: scheduled` and `date: YYYY-MM-DD` to post it on that
+date from 09:00 Berlin time, or `status: draft` to hold it back.
+
 Leave a section out to skip that channel. After posting, the workflow commits
 `<slug>.posted.json` with the links; delete an entry there to post again.
 

@@ -8,6 +8,11 @@ A post is announced when all of these hold:
   - content/social/<slug>.posted.json has no entry for that channel yet;
   - https://kirillorlov.pro/blog/<slug> answers 200 (the deploy is done).
 
+A standalone post is a channel post with no blog post behind it: content/social/<slug>.md
+starts with a "standalone: true" front matter and has no content/blog/<slug>.md. It goes
+out as text only, on merge, or with "status: scheduled" and "date:" on that date from
+09:00 Berlin time ("status: draft" holds it back). Its texts need no link to a post.
+
 The texts are posted exactly as written in the social file, which is reviewed in
 the same PR as the post. On Telegram, the post's images go along: one image is sent
 as a photo and several as an album (up to 10), with the text as the caption. A text
@@ -168,13 +173,13 @@ def wait_for_deploy(url: str, deadline: float) -> bool:
 MD_LINK = re.compile(r"\[([^\]\n]+)\]\((https?://[^)\s]+)\)")
 
 
-def telegram_text(text: str, url: str) -> str:
+def telegram_text(text: str, url: str | None) -> str:
     """The text exactly as written, HTML-escaped; [words](https://...) becomes a link.
 
     Nothing is added: the author writes the link to the post into the text. A text
     without it is refused, so a forgotten link cannot go out.
     """
-    if url not in text:
+    if url and url not in text:
         raise ValueError(f"the telegram text has no link to {url}; add one, e.g. [Новый пост]({url})")
     return MD_LINK.sub(lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>', html.escape(text, quote=False))
 
@@ -199,8 +204,11 @@ def caption_length(html_text: str) -> int:
     return len(visible.encode("utf-16-le")) // 2
 
 
-def telegram_request(text: str, url: str, images: list[str]) -> tuple[str, dict]:
-    """The Bot API method and body: photo, album, or a plain message with the post as preview."""
+def telegram_request(text: str, url: str | None, images: list[str]) -> tuple[str, dict]:
+    """The Bot API method and body: photo, album, or a plain message with the post as preview.
+
+    A standalone post (url None) goes out as a plain message without a preview card.
+    """
     chat = os.environ.get("TELEGRAM_CHAT_ID", "")
     body = telegram_text(text, url)
     images = images[:ALBUM_LIMIT]
@@ -210,15 +218,11 @@ def telegram_request(text: str, url: str, images: list[str]) -> tuple[str, dict]
         media = [{"type": "photo", "media": src} for src in images]
         media[0].update(caption=body, parse_mode="HTML")
         return "sendMediaGroup", {"chat_id": chat, "media": media}
-    return "sendMessage", {
-        "chat_id": chat,
-        "text": body,
-        "parse_mode": "HTML",
-        "link_preview_options": {"url": url, "prefer_large_media": True},
-    }
+    preview = {"url": url, "prefer_large_media": True} if url else {"is_disabled": True}
+    return "sendMessage", {"chat_id": chat, "text": body, "parse_mode": "HTML", "link_preview_options": preview}
 
 
-def post_telegram(text: str, url: str, images: list[str]) -> str:
+def post_telegram(text: str, url: str | None, images: list[str]) -> str:
     token = os.environ["TELEGRAM_BOT_TOKEN"]
     method, body = telegram_request(text, url, images)
     try:
@@ -237,7 +241,7 @@ def post_telegram(text: str, url: str, images: list[str]) -> str:
 
 # --- LinkedIn -------------------------------------------------------------
 
-def linkedin_text(text: str, url: str) -> str:
+def linkedin_text(text: str, url: str | None) -> str:
     """Posts API "little text": these characters must be escaped or the text is cut.
 
     LinkedIn shows URLs as they are, so a [words](url) link would go out literally.
@@ -245,7 +249,7 @@ def linkedin_text(text: str, url: str) -> str:
     """
     if MD_LINK.search(text):
         raise ValueError("the linkedin text has a [words](url) link; LinkedIn shows those literally, write the plain URL")
-    if url not in text:
+    if url and url not in text:
         raise ValueError(f"the linkedin text has no link to {url}; add one, e.g. \"More details on my website: {url}\"")
     return re.sub(r"([\\|{}@\[\]()<>#*_~])", r"\\\1", text)
 
@@ -286,27 +290,30 @@ def linkedin_upload_image(src: str) -> str:
     return urn
 
 
-def linkedin_content(url: str, title: str, summary: str, images: list[tuple[str, str]], upload=None) -> dict:
-    """One image, a gallery, or (no images) the post as a link card."""
+def linkedin_content(url: str | None, title: str, summary: str, images: list[tuple[str, str]],
+                     upload=None) -> dict | None:
+    """One image, a gallery, (no images) the post as a link card, or None: text only."""
     images = images[:LINKEDIN_GALLERY_LIMIT]
     if not images:
-        return {"article": {"source": url, "title": title, "description": summary}}
+        return {"article": {"source": url, "title": title, "description": summary}} if url else None
     upload = upload or linkedin_upload_image
     items = [{"id": upload(src), "altText": alt[:LINKEDIN_ALT_LIMIT]} for src, alt in images]
     return {"media": items[0]} if len(items) == 1 else {"multiImage": {"images": items}}
 
 
-def post_linkedin(text: str, url: str, title: str, summary: str, images: list[tuple[str, str]]) -> str:
-    def create(content: dict):
-        return request("POST", "https://api.linkedin.com/rest/posts", {
+def post_linkedin(text: str, url: str | None, title: str, summary: str, images: list[tuple[str, str]]) -> str:
+    def create(content: dict | None):
+        body = {
             "author": os.environ["LINKEDIN_PERSON_URN"],
             "commentary": linkedin_text(text, url),
             "visibility": "PUBLIC",
             "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
-            "content": content,
             "lifecycleState": "PUBLISHED",
             "isReshareDisabledByAuthor": False,
-        }, headers=linkedin_headers())
+        }
+        if content:
+            body["content"] = content
+        return request("POST", "https://api.linkedin.com/rest/posts", body, headers=linkedin_headers())
 
     article = linkedin_content(url, title, summary, [])
     try:
@@ -360,13 +367,21 @@ def main() -> int:
             continue
         slug = social.stem
         post = BLOG / f"{slug}.md"
-        if not post.exists():
+        own = front_matter(social)
+        standalone = own.get("standalone") == "true"
+        if standalone and post.exists():
+            warn(f"{social.name}: standalone, but there is a post {post.name}; remove one of them")
+            failed = True
+            continue
+        if not standalone and not post.exists():
             warn(f"{social.name}: no post {post.name}")
             continue
-        meta = front_matter(post)
+        # A standalone post's schedule is its own: nothing to release on the site, it
+        # simply goes out once due, and keeps its status line.
+        meta = own if standalone else front_matter(post)
         if meta.get("status") == "draft":
             continue
-        if meta.get("status") == "scheduled":
+        if meta.get("status") == "scheduled" and not (standalone and is_due(meta)):
             log(f"{slug}: scheduled for {meta.get('date')}, {RELEASE_HOUR}:00 Berlin time")
             continue
         state_file = SOCIAL / f"{slug}.posted.json"
@@ -375,8 +390,8 @@ def main() -> int:
         if not todo:
             continue
 
-        url = f"{SITE}/blog/{slug}"
-        images = post_images(post)
+        url = None if standalone else f"{SITE}/blog/{slug}"
+        images = [] if standalone else post_images(post)
         log(f"{slug}: to post on {', '.join(todo)}")
         if a.dry_run:
             for channel, text in todo.items():
@@ -388,7 +403,7 @@ def main() -> int:
                         shown = f"[{method}] {' '.join(pics)}\n{caption}"
                     else:
                         content = linkedin_content(url, meta.get("title", slug), meta.get("summary", ""), images,
-                                                   upload=lambda src: f"<upload {src}>")
+                                                   upload=lambda src: f"<upload {src}>") or {"text only": None}
                         kind = next(iter(content))
                         shown = f"[{kind}] " + " ".join(
                             f"{i['id']} (alt: {i['altText'][:40]}...)" for i in content.get("multiImage", {}).get("images", [content.get("media")]) if i
@@ -399,7 +414,7 @@ def main() -> int:
                     continue
                 log(f"--- {channel} ---\n{shown}\n")
             continue
-        if not a.no_wait and not wait_for_deploy(url, deadline):
+        if url and not a.no_wait and not wait_for_deploy(url, deadline):
             warn(f"{slug}: {url} is not live yet; will retry on the next run")
             failed = True
             continue
