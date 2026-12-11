@@ -43,7 +43,9 @@ standalone: true
 ---
 ```
 
-Its texts need no link to a post, and it goes out as text only, without a preview card.
+Its texts need no link to a post. It goes out as text only, without a preview card, unless
+its notes (before the first section) show images as `![alt](/img/...)`: those go along like
+a post's images, once the site serves them.
 It is posted on merge; add `status: scheduled` and `date: YYYY-MM-DD` to post it on that
 date from 09:00 Berlin time, or `status: draft` to hold it back.
 
