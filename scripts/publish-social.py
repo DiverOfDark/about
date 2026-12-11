@@ -12,6 +12,8 @@ A standalone post is a channel post with no blog post behind it: content/social/
 starts with a "standalone: true" front matter and has no content/blog/<slug>.md. It goes
 out as text only, on merge, or with "status: scheduled" and "date:" on that date from
 09:00 Berlin time ("status: draft" holds it back). Its texts need no link to a post.
+Images written in its notes, ![alt](/img/...), go along like a post's: they must be in
+public/ and are served by the site, so it waits until they answer 200.
 
 The texts are posted exactly as written in the social file, which is reviewed in
 the same PR as the post. On Telegram, the post's images go along: one image is sent
@@ -391,7 +393,7 @@ def main() -> int:
             continue
 
         url = None if standalone else f"{SITE}/blog/{slug}"
-        images = [] if standalone else post_images(post)
+        images = post_images(social if standalone else post)
         log(f"{slug}: to post on {', '.join(todo)}")
         if a.dry_run:
             for channel, text in todo.items():
@@ -414,8 +416,10 @@ def main() -> int:
                     continue
                 log(f"--- {channel} ---\n{shown}\n")
             continue
-        if url and not a.no_wait and not wait_for_deploy(url, deadline):
-            warn(f"{slug}: {url} is not live yet; will retry on the next run")
+        waits = [url] if url else [src for src, _ in images]
+        pending = [u for u in waits if not a.no_wait and not wait_for_deploy(u, deadline)]
+        if pending:
+            warn(f"{slug}: {pending[0]} is not live yet; will retry on the next run")
             failed = True
             continue
 
