@@ -96,6 +96,8 @@ After that, roughly:
 - M9, one UI for several clusters;
 - M10, backups and restores with Velero.
 
+You may notice the UI only grows up in M5 and M6, and that's on purpose. I know a good UI and UX will be one of the biggest and hardest parts of the whole thing. So for now I am honestly procrastinating on it and building the technical foundation first. The UI that exists today, the catalog and the instances, is enough to see what is going on.
+
 There are no dates on any of these, and three weeks of vacation won't cover them all 😅 The finish line is still December 31: one of my real apps on the homelab, on a Postgres from an AppBahn template.
 
 If you have built something with AI agents: how do you measure if the result is any good? I would love to hear what you track.
