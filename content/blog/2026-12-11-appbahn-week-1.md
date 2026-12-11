@@ -1,13 +1,14 @@
 ---
 title: "AppBahn, week one: I am the bottleneck"
 date: 2026-12-11
-summary: "The first week of my vacation experiment: 53 pull requests, a Postgres from a template going Ready, and the parts that turned out hard. Spoiler: the hard part is me."
+summary: "The first week of my vacation experiment: 67 pull requests, a Postgres from a template going Ready, and the parts that turned out hard. Spoiler: the hard part is me."
 sources: appbahn-dev git log, docs/milestones.md, gh run list and runner list (checked 2026-12-11); public CHANGELOG.md and releases of DiverOfDark/AppBahn; appbahn.cloud demos
 verify-before-publishing:
-  - "53 pull requests": merged on appbahn-dev master 2026-12-06..12-11 (112 in total); recount before merging
+  - "since the last post" = since the numbers in the last post (45 PRs, appbahn-dev master at 2575e96, 2026-12-05 13:02) up to 2ed8d5e (2026-12-11 03:19)
+  - "67 pull requests": 2575e96..2ed8d5e (112 in total); recount before merging
   - "eleven pull requests waiting": open stack #134-#150 on 2026-12-11
   - "17 to 27 minutes": the check job of the last four green CI runs; three self-hosted runners
-  - week deltas: greps of master at 6454e81 (2026-12-05 23:16) and 2ed8d5e (2026-12-11 03:19); the 19 end-to-end tests at the start were 2 in Rust plus 17 in Playwright
+  - test deltas: greps of master at 2575e96 and 2ed8d5e; the 19 end-to-end tests at the start were 2 in Rust plus 17 in Playwright
   - test counts: ~850 per CI run and 81% coverage are from the session logs (12-08/12-11); 133 end-to-end, 116 criteria, 61 of 254 requirement ids are greps of master
   - why the tests are not public: my guess, check the wording
   - the five-hour limit on 12-10: did "I've reset the limit" cost extra? If yes, the Budget section is wrong
@@ -20,7 +21,7 @@ One week of the [vacation experiment](/blog/2026-12-07-appbahn-experiment) is do
 
 ## What got done
 
-- 53 merged pull requests this week, 112 in total;
+- 67 merged pull requests since the last post, 112 in total;
 - milestone one is done: you apply one small Postgres object and get a running database on CloudNativePG, plus a Secret with its connection details;
 - two releases, [0.0.3 and 0.0.4](https://github.com/DiverOfDark/AppBahn/blob/master/CHANGELOG.md), with signed images and a Helm chart;
 - a web UI with login through OIDC, the template catalog and the instances;
@@ -32,12 +33,12 @@ My favourite part: every screenshot here comes from a demo the end-to-end tests 
 
 ![The instances page: orders-db, a Postgres, Ready after 30 seconds](/img/blog/appbahn-week-1-2.jpg)
 
-The tests, since quality was the whole point. This week alone:
+The tests, since quality was the whole point. Since the last post:
 
-- Rust tests went from 150 to 460;
+- Rust tests went from 129 to 460;
 - end-to-end tests from 19 to 133, all of them now in Rust, against a fresh k3s cluster;
-- the pipeline's own self-tests from 29 to 57;
-- acceptance criteria proven by a test from 32 to 116, covering 61 requirements instead of 10.
+- the pipeline's own self-tests from 28 to 57;
+- acceptance criteria proven by a test from 25 to 116, covering 61 requirements instead of 9.
 
 In total, every pull request now runs about 850 tests. On top of that, Codex reviews every pull request, so a second AI from another company looks at what the first one wrote. Not bad for a week 😅
 
@@ -55,7 +56,7 @@ A small detail: the source code is public, the tests are not. With AI, the code 
 
 The CI pipeline is the best example. It is a mix of Nix, cargo, custom Rust tools and pnpm. For what it does, it is super effective: it builds only what changed, reuses test results when their inputs did not change, records the demos and publishes releases. But try to find where one check is defined. I get lost myself.
 
-Agents happily add code. They rarely remove it. So I added two skills for that: `sweep` removes dead and duplicated code without changing behaviour, and `descope` looks for requirements that cost the most code for the least value and offers to drop them. About ten of this week's pull requests were pure cleanup.
+Agents happily add code. They rarely remove it. So I added two skills for that: `sweep` removes dead and duplicated code without changing behaviour, and `descope` looks for requirements that cost the most code for the least value and offers to drop them. Eleven of the pull requests since the last post were pure cleanup.
 
 ## CI matters a lot
 

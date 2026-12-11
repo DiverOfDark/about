@@ -3,7 +3,7 @@ Announcements for "AppBahn, week one: I am the bottleneck".
 ## telegram
 [Неделя первая](https://kirillorlov.pro/blog/2026-12-11-appbahn-week-1) отпускного эксперимента с [AppBahn](https://appbahn.cloud) 🚂
 
-Что сделано: 53 PR за неделю, готовы 2 майлстоуна из 11. Главное: применяешь маленький YAML и через 30 секунд у тебя Postgres и Secret с доступами. Два релиза. Тестов за неделю: Rust 150 → 460, e2e 19 → 133 на живом k3s, всего на каждый PR ~850.
+Что сделано: 67 PR с прошлого поста, готовы 2 майлстоуна из 11. Главное: применяешь маленький YAML и через 30 секунд у тебя Postgres и Secret с доступами. Два релиза. Тестов: Rust 129 → 460, e2e 19 → 133 на живом k3s, всего на каждый PR ~850.
 
 Что оказалось сложным:
 — бутылочное горлышко теперь я. Код ревьюить невозможно, даже ревью интентов тяжёлое. Агенты сделали весь второй майлстоун стеком PR за один день, а я его ревьюю всю неделю 😅
@@ -20,7 +20,7 @@ Announcements for "AppBahn, week one: I am the bottleneck".
 ## linkedin
 Week one of my vacation experiment: can one person with AI build a complex system at the quality I would accept at work?
 
-What got done: 53 merged pull requests, the first milestone (apply one small YAML, get a running Postgres and a Secret with its connection details in 30 seconds), two releases, and a lot of tests: this week Rust tests went from 150 to 460 and end-to-end tests on a real k3s cluster from 19 to 133. Every pull request now runs about 850 tests.
+What got done since my last post: 67 merged pull requests, the first milestone (apply one small YAML, get a running Postgres and a Secret with its connection details in 30 seconds), two releases, and a lot of tests: Rust tests went from 129 to 460 and end-to-end tests on a real k3s cluster from 19 to 133. Every pull request now runs about 850 tests.
 
 What turned out hard:
 - I am the bottleneck. Reading the code is impossible at this pace, and even reviewing intents is hard. The agents implemented the whole second milestone as a stack of pull requests in one day; reviewing it takes me the week.
