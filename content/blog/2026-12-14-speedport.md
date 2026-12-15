@@ -1,7 +1,6 @@
 ---
 title: "I switched to fibre, and my homelab noticed"
 date: 2026-12-14
-status: scheduled
 summary: "Cable out, Telekom fibre in. The Speedport 7 broke my DHCP, my DNS and Tailscale on the same day, and got a Rust exporter of its own by the evening."
 sources: homelab PRs #1921 and #1922 (merged 2026-12-09); DiverOfDark/speedport-exporter README; Prometheus (speedport_* now, fritz_* on 2026-12-09 before the switch); status.kirillorlov.pro (2026-12-11)
 verify-before-publishing:
