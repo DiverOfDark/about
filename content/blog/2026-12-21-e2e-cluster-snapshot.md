@@ -1,7 +1,6 @@
 ---
 title: "My end-to-end tests get a whole Kubernetes cluster in five seconds"
 date: 2026-12-21
-status: scheduled
 summary: "Every test run of AppBahn installed k3s and a dozen operators from nothing: almost four minutes. Now the cluster is a QEMU VM saved with its memory, and a run restores it in about five seconds. With the list of things that bit me on the way."
 sources: appbahn-dev docs/adr/0017-e2e-cluster-from-a-vm-snapshot.md, pull requests #177, #206, #213, #216, #263 and nix/operators.nix (checked 2026-12-18); homelab PR #1957; the Allure report of CI run 50327587226
 verify-before-publishing:
