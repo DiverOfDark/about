@@ -276,8 +276,10 @@ def linkedin_upload_image(src: str) -> str:
                         {"initializeUploadRequest": {"owner": os.environ["LINKEDIN_PERSON_URN"]}},
                         headers=linkedin_headers())
     upload_url, urn = res["value"]["uploadUrl"], res["value"]["image"]
+    # urllib labels a body without a Content-Type as a web form, and LinkedIn answers 400 to that.
     put = urllib.request.Request(upload_url, data=data, method="PUT",
-                                 headers={"Authorization": linkedin_headers()["Authorization"]})
+                                 headers={"Authorization": linkedin_headers()["Authorization"],
+                                          "Content-Type": "application/octet-stream"})
     try:
         urllib.request.urlopen(put, timeout=60).close()
     except urllib.error.HTTPError as e:
