@@ -4,6 +4,7 @@ Check before merging:
 - this replaces the standalone channel draft (2027-01-04-one-person-team); the texts now announce the blog post;
 - the opinion is yours in my words, and it stays general: nothing about your employer. The closing question asks readers how they would solve it (your change of 2026-12-30);
 - numbers: 342 pull requests, about 14 a day, 120 thousand lines of Rust (appbahn-dev master at 4846035, 2026-12-30);
+- the three ideas are the list from the post's "What I don't know", told as prose (social texts carry no bullet lists);
 - the post has no image, so Telegram sends the text with a preview card.
 
 ## telegram
@@ -17,7 +18,9 @@ Check before merging:
 
 Может, поэтому мы и не видим в энтерпрайзе обещанного ускорения в 10 раз. Код агенты пишут быстрее, а ответственность за него по-прежнему делят те же люди.
 
-Ответа у меня нет. А как бы вы это решали?
+Идей у меня пока три. Можно посадить рядом второго человека, чтобы он ревьюил спеки и критерии, а код не ревьюить вообще. Тогда это снова команда, и работает она в темпе людей. Можно унести ответственность в пайплайн: решают проверки, а люди пишут для них правила. С доверием это помогает, с решениями уже хуже. А можно дать каждой небольшой системе одного владельца и честно принять бас-фактор в единицу.
+
+Что из этого сработает, я не знаю. А как бы вы это решали?
 
 ## linkedin
 My vacation experiment with AppBahn left me with one question, and it is about people.
@@ -30,7 +33,9 @@ The funny part: knowledge of the code is no longer the problem. Every agent sess
 
 Maybe this is why we haven't seen the promised 10x speedup in enterprises. Agents write the code faster, and the responsibility for it is still shared between the same people.
 
-I have no answer yet.
+I have three ideas so far. A second person could review the specs and the criteria, and nobody reviews the code. Then it is a team again, and it moves at the speed of people. The responsibility could move into the pipeline: the checks decide, and people write the rules for the checks. That helps with trust, and much less with decisions. Or every small system gets one owner, and the company accepts a bus factor of one for it.
+
+I don't know which of these works.
 
 More details on my website: https://kirillorlov.pro/blog/2027-01-08-one-person-team
 
