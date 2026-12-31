@@ -5,7 +5,7 @@ date: 2026-12-31
 ---
 Telegram-only post: the personal year-end summary for 2026, in the shape of last year's (https://telegra.ph/Itogi-goda-2025-12-28-2).
 It goes out as one plain message: the limit is 4096 characters, and the publisher keeps only links (no bold), so section titles are plain lines.
-Add `![alt](/img/...)` lines here to send photos with it; with photos the text must fit 1024 characters, so photos do not fit this text.
+No photos: with photos the text must fit 1024 characters, and this one is longer.
 
 Sources:
 - work: your message of 2026-12-30 (two teams, 10 reports) and last year's summary (8 reports). The employer is not named in the text;

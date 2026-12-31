@@ -187,6 +187,8 @@ def telegram_text(text: str, url: str | None) -> str:
 
 
 MD_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)")
+# Code spans and fenced blocks only show the syntax (as the README does); they are not images.
+MD_CODE = re.compile(r"```.*?```|`[^`\n]*`", re.S)
 CAPTION_LIMIT = 1024  # Telegram counts the caption after parsing, in UTF-16 units
 ALBUM_LIMIT = 10
 
@@ -194,7 +196,7 @@ ALBUM_LIMIT = 10
 def post_images(post: Path) -> list[tuple[str, str]]:
     """(absolute URL, alt text) of the images in the post body, in order, without repeats."""
     images = []
-    for alt, src in MD_IMAGE.findall(post.read_text()):
+    for alt, src in MD_IMAGE.findall(MD_CODE.sub("", post.read_text())):
         src = src if src.startswith(("http://", "https://")) else SITE + "/" + src.lstrip("/")
         if src not in [s for s, _ in images]:
             images.append((src, alt))
