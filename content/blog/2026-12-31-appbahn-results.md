@@ -1,7 +1,6 @@
 ---
 title: "AppBahn, the results: four apps, zero Postgres"
 date: 2026-12-31
-status: scheduled
 summary: "My vacation experiment is over: 342 pull requests, five milestones of fourteen, and four of my real apps running on AppBahn. The Postgres part of my finish line is still ahead, and I call it a success."
 sources: appbahn-dev master at 4846035 (2026-12-30 19:07), docs/milestones.md, docs/process/ai-development.md, pull requests #376, #380, #381, #384, #420, the CI report comment on #376, CI run 52804073905 (all checked 2026-12-30); homelab k3s-apps/appbahn.yaml, k3s-userapps/appbahn-apps and PRs #2006, #2034, #2035, #2051, #2052, #2059-#2062, #2086, #2098; releases of DiverOfDark/AppBahn
 verify-before-publishing:
